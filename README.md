@@ -1,5 +1,7 @@
 # onyxcine-pdf-mcp
 
+[![THANGHYPER/onyxcine-pdf-mcp MCP server](https://glama.ai/mcp/servers/THANGHYPER/onyxcine-pdf-mcp/badges/score.svg)](https://glama.ai/mcp/servers/THANGHYPER/onyxcine-pdf-mcp)
+
 Zero-dependency **Model Context Protocol (MCP) server** and **n8n automation blueprint kit** for generating print-ready PDFs (invoices, receipts, AI reports, proposals, certificates) and `1200x630` Open Graph social cards from JSON templates, Markdown, HTML, or URLs—without bundling Puppeteer or babysitting Docker containers.
 
 **Live Playground & Free API Keys (50 free renders/month):** https://onyxcine.com/pdf  
@@ -47,6 +49,12 @@ Zero-dependency **Model Context Protocol (MCP) server** and **n8n automation blu
 - `workflows/n8n-og-image-card.json` — CMS publish webhook -> `1200x630` PNG Open Graph card.
 
 Import any file into n8n and set your `ONYXCINE_PDF_API_KEY` environment variable.
+
+## Glama MCP Server Listing
+
+Explore the hosted listing for `onyxcine-pdf-mcp` on [Glama MCP Servers](https://glama.ai/mcp/servers/THANGHYPER/onyxcine-pdf-mcp) to:
+- browse the server's 5 exposed tools and check its quality score
+- test the server online using [MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## License
 MIT
