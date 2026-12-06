@@ -1,6 +1,10 @@
 # onyxcine-pdf-mcp
 
 [![THANGHYPER/onyxcine-pdf-mcp MCP server](https://glama.ai/mcp/servers/THANGHYPER/onyxcine-pdf-mcp/badges/score.svg)](https://glama.ai/mcp/servers/THANGHYPER/onyxcine-pdf-mcp)
+[![npm version](https://img.shields.io/npm/v/onyxcine-pdf-mcp)](https://www.npmjs.com/package/onyxcine-pdf-mcp)
+[![Official MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.THANGHYPER%2Fonyxcine--pdf--mcp-blue)](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.THANGHYPER/onyxcine-pdf-mcp)
+[![TensorBlock Awesome MCP](https://img.shields.io/badge/TensorBlock_Awesome_MCP-Listed-brightgreen)](https://github.com/TensorBlock/awesome-mcp-servers/pull/8207)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 Zero-dependency **Model Context Protocol (MCP) server** and **n8n automation blueprint kit** for generating print-ready PDFs (invoices, receipts, AI reports, proposals, certificates) and `1200x630` Open Graph social cards from JSON templates, Markdown, HTML, or URLs—without bundling Puppeteer or babysitting Docker containers.
 
@@ -12,10 +16,10 @@ Zero-dependency **Model Context Protocol (MCP) server** and **n8n automation blu
 
 | Option | Serverless Friendly? | Pre-built Invoice/Report JSON Templates? | Unused Credit Rollover? | Free / Starter Price |
 |---|---|---|---|---|
-| **Onyxcine PDF + MCP** | Yes (`fetch`, 0 MB bundle) | **6 commercial templates built-in** | **Yes (up to 2x)** + never-expiring packs | **50 Free/mo** / $15 mo (3,000) |
-| Self-host Gotenberg | No (needs persistent Docker) | Bring your own HTML | N/A | $0 OSS + $40–$50/mo VPS floor |
+| **Onyxcine PDF + MCP** | Yes (`fetch`, 0 MB bundle) | **6 commercial templates built-in** | **Yes (up to 2x)** + never-expiring packs | **50 Free/mo** / $15 mo (3,000) / $19 5K Pack |
+| Self-host Gotenberg | No (needs persistent Docker) | Bring your own HTML | N/A | $0 OSS + ~$45–$220/mo TCO (VPS + ops) |
 | PDFShift | Yes | Raw HTML/URL only | Monthly reset (no rollover) | 50 Free/mo / ~$9 mo (500) |
-| CraftMyPDF | Yes | Drag-and-drop editor | Monthly reset (no rollover) | 50 Free/mo / $29 mo (1,200) |
+| CraftMyPDF | Yes | Drag-and-drop editor | Monthly reset (no rollover) | 50 Free/mo / $29 mo (1,500) |
 
 ## 60-Second Claude Desktop / Cursor MCP Setup
 
@@ -27,7 +31,7 @@ Zero-dependency **Model Context Protocol (MCP) server** and **n8n automation blu
   "mcpServers": {
     "onyxcine-pdf": {
       "command": "npx",
-      "args": ["-y", "onyxcine-pdf-mcp"],
+      "args": ["-y", "onyxcine-pdf-mcp@1.0.1"],
       "env": {
         "ONYXCINE_PDF_API_KEY": "oxpdf_live_YOUR_KEY"
       }
@@ -49,6 +53,12 @@ Zero-dependency **Model Context Protocol (MCP) server** and **n8n automation blu
 - `workflows/n8n-og-image-card.json` — CMS publish webhook -> `1200x630` PNG Open Graph card.
 
 Import any file into n8n and set your `ONYXCINE_PDF_API_KEY` environment variable.
+
+## Benchmarks & Copy-Paste Kits
+- **Copy-Paste Next.js App Router + n8n + MCP Gist (`DR 96`):** https://gist.github.com/THANGHYPER/8a78e73a188eaf1bac3705cf9b9933c6
+- **Gotenberg Docker VPS Cost vs. HTML-to-PDF API Math:** https://onyxcine.com/blog/gotenberg-docker-vps-cost-vs-html-to-pdf-api-math
+- **Gotenberg Alternatives Breakdown:** https://onyxcine.com/compare/gotenberg-alternatives
+- **PDFShift Alternatives Breakdown:** https://onyxcine.com/compare/pdfshift-alternatives
 
 ## Glama MCP Server Listing
 
