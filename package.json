@@ -1,6 +1,7 @@
 {
   "name": "onyxcine-pdf-mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "mcpName": "io.github.THANGHYPER/onyxcine-pdf-mcp",
   "description": "Zero-dependency MIT MCP server and n8n workflow kit for Onyxcine PDF API (JSON templates, Markdown & HTML to PDF + 1200x630 OG cards).",
   "type": "module",
   "license": "MIT",
@@ -9,7 +10,8 @@
     "bin/",
     "workflows/",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "server.json"
   ],
   "bin": {
     "onyxcine-pdf-mcp": "bin/mcp-server.mjs"

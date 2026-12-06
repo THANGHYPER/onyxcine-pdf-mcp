@@ -190,7 +190,7 @@ async function handleMessage(msg) {
       result: {
         protocolVersion: "2024-11-05",
         capabilities: { tools: {} },
-        serverInfo: { name: "onyxcine-pdf-mcp", version: "1.0.0" },
+        serverInfo: { name: "onyxcine-pdf-mcp", version: "1.0.1" },
       },
     });
     return;

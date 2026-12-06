@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.THANGHYPER/onyxcine-pdf-mcp",
+  "title": "Onyxcine PDF & OG Card API",
+  "description": "Generate commercial PDFs (invoices, AI reports) and 1200x630 OG cards without Puppeteer.",
+  "repository": {
+    "url": "https://github.com/THANGHYPER/onyxcine-pdf-mcp",
+    "source": "github"
+  },
+  "version": "1.0.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "onyxcine-pdf-mcp",
+      "version": "1.0.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "description": "Onyxcine PDF API key (50 free monthly renders at https://onyxcine.com/pdf#api-keys)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true,
+          "name": "ONYXCINE_PDF_API_KEY"
+        }
+      ]
+    }
+  ]
+}
