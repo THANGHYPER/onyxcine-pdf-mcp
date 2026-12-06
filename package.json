@@ -1,0 +1,41 @@
+{
+  "name": "onyxcine-pdf-mcp",
+  "version": "1.0.0",
+  "description": "Zero-dependency MIT MCP server and n8n workflow kit for Onyxcine PDF API (JSON templates, Markdown & HTML to PDF + 1200x630 OG cards).",
+  "type": "module",
+  "license": "MIT",
+  "author": "Onyxcine Studio <support@onyxcine.com>",
+  "files": [
+    "bin/",
+    "workflows/",
+    "README.md",
+    "LICENSE"
+  ],
+  "bin": {
+    "onyxcine-pdf-mcp": "./bin/mcp-server.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "pdf",
+    "html-to-pdf",
+    "markdown-to-pdf",
+    "og-image",
+    "n8n",
+    "invoice-pdf"
+  ],
+  "homepage": "https://onyxcine.com/pdf",
+  "bugs": {
+    "url": "https://github.com/THANGHYPER/onyxcine-pdf-mcp/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/THANGHYPER/onyxcine-pdf-mcp.git"
+  },
+  "scripts": {
+    "test": "node --test test/mcp-server.test.mjs"
+  }
+}

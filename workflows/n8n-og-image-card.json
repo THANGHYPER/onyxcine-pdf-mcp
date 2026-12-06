@@ -1,0 +1,48 @@
+{
+  "name": "Onyxcine PDF: Blog / CMS Post to 1200x630 OG Social Card PNG",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "og-card-trigger",
+        "responseMode": "lastNode"
+      },
+      "id": "cms-webhook",
+      "name": "CMS Publish Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://onyxcine.com/api/v1/screenshot",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.ONYXCINE_PDF_API_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ template: 'og-card', data: { theme: 'dark', badge: $json.category || 'NEW GUIDE', title: $json.title || 'Automated OG Card', subtitle: $json.excerpt || '', author: $json.author || 'Editorial Team', domain: $json.domain || 'onyxcine.com' }, options: { type: 'png', width: 1200, height: 630 } }) }}",
+        "options": {
+          "response": {
+            "response": { "responseFormat": "file", "outputPropertyName": "ogPng" }
+          }
+        }
+      },
+      "id": "render-og-card",
+      "name": "Render 1200x630 OG PNG",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 260]
+    }
+  ],
+  "connections": {
+    "CMS Publish Webhook": {
+      "main": [[{ "node": "Render 1200x630 OG PNG", "type": "main", "index": 0 }]]
+    }
+  }
+}
