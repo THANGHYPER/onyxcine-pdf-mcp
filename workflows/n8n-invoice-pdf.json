@@ -17,13 +17,8 @@
       "parameters": {
         "method": "POST",
         "url": "https://onyxcine.com/api/v1/pdf",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            { "name": "Authorization", "value": "=Bearer {{$env.ONYXCINE_PDF_API_KEY}}" },
-            { "name": "Content-Type", "value": "application/json" }
-          ]
-        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ template: 'invoice', data: { brandName: $json.brandName || 'Northstar Creative LLC', invoiceNumber: $json.invoiceNumber || 'INV-2026-001', issueDate: $now.toISODate(), dueDate: $now.plus({ days: 14 }).toISODate(), currency: '$', from: $json.from || 'Northstar LLC', to: $json.customerName + '\\n' + $json.customerEmail, items: $json.items || [{ description: 'SaaS Subscription', qty: 1, unitPrice: 99 }], taxRate: $json.taxRate || 0 } }) }}",

@@ -52,7 +52,7 @@ Zero-dependency **Model Context Protocol (MCP) server** and **n8n automation blu
 - `workflows/n8n-ai-report-pdf.json` — AI Agent Markdown summary -> Executive Report PDF.
 - `workflows/n8n-og-image-card.json` — CMS publish webhook -> `1200x630` PNG Open Graph card.
 
-Import any file into n8n and set your `ONYXCINE_PDF_API_KEY` environment variable.
+Import any file into n8n (compatible with n8n 2.x and n8n Cloud — no `$env` access required), then select or create a **Bearer Auth** credential using your `oxpdf_live_...` API key. Prefer a native n8n UI node? Install `n8n-nodes-onyxcine-pdf` from npm.
 
 ## Benchmarks & Copy-Paste Kits
 - **Copy-Paste Next.js App Router + n8n + MCP Gist (`DR 96`):** https://gist.github.com/THANGHYPER/8a78e73a188eaf1bac3705cf9b9933c6

@@ -17,13 +17,8 @@
       "parameters": {
         "method": "POST",
         "url": "https://onyxcine.com/api/v1/screenshot",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            { "name": "Authorization", "value": "=Bearer {{$env.ONYXCINE_PDF_API_KEY}}" },
-            { "name": "Content-Type", "value": "application/json" }
-          ]
-        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ template: 'og-card', data: { theme: 'dark', badge: $json.category || 'NEW GUIDE', title: $json.title || 'Automated OG Card', subtitle: $json.excerpt || '', author: $json.author || 'Editorial Team', domain: $json.domain || 'onyxcine.com' }, options: { type: 'png', width: 1200, height: 630 } }) }}",
