@@ -1,0 +1,270 @@
+{
+  "name": "Onyxcine PDF: CMS Blog Post to 1200x630 OG Social Card PNG",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Onyxcine 1200x630 Open Graph Card Pipeline\n\nAutomatically turns CMS publish events or Ghost/WordPress/Next.js webhooks into pixel-exact `1200x630` PNG or WebP Open Graph social preview cards and delivers them to editors—without managing Puppeteer or node-canvas.\n\n## 2-Minute Setup (n8n 2.x & n8n Cloud Safe)\n1. Grab a free API key (**50 renders/month, no card**) at https://onyxcine.com/pdf#api-keys\n2. In **Render 1200x630 OG Card (Onyxcine API)**, create a **Generic Bearer Auth** credential (`YOUR_ONYXCINE_API_KEY`). *(Uses native n8n Credentials—no environment-variable injection required.)*\n3. In **Email OG Card to Editor**, select your **SMTP** credential and update `fromEmail` (`cms@yourdomain.com`).\n\n## Quick Webhook Test (`curl`)\n```bash\ncurl -X POST https://YOUR_N8N_WEBHOOK_URL \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"editorEmail\":\"editor@example.com\",\"badge\":\"NEW GUIDE\",\"title\":\"Serverless Open Graph Cards Without Puppeteer\",\"subtitle\":\"Automated 1200x630 PNG rendering from CMS webhooks\",\"author\":\"Editorial Team\",\"domain\":\"yourdomain.com\",\"theme\":\"dark\"}'\n```",
+        "height": 360,
+        "width": 520,
+        "color": 6
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note - Overview & 2-Min Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-120, -280]
+    },
+    {
+      "parameters": {
+        "content": "## 1. CMS Meta Validation\n- Validates `editorEmail` and `title` (`3–140` chars) while normalizing optional `subtitle`, `badge`, `author`, `domain`, `theme` (`dark` | `light`), and `imageType` (`png` | `webp`).\n- Rejects empty or oversized titles cleanly with **HTTP 400** before calling the screenshot API.",
+        "height": 220,
+        "width": 480,
+        "color": 4
+      },
+      "id": "sticky-intake",
+      "name": "Sticky Note - 1. CMS Meta Validation",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [440, -140]
+    },
+    {
+      "parameters": {
+        "content": "## 2. 1200x630 Screenshot Render & Error Handling\n- Authenticates via native **Bearer Auth** (`httpBearerAuth`), compliant with n8n 2.x (`N8N_BLOCK_ENV_ACCESS_IN_NODE`) and n8n Cloud.\n- Outputs `1200x630` binary `ogCardImage` from `https://onyxcine.com/api/v1/screenshot` (`template: og-card`).\n- `onError: continueErrorOutput` catches `401`/`402`/`503` (credits auto-refund on `503 queue_busy`) and returns **HTTP 502 JSON**.",
+        "height": 220,
+        "width": 480,
+        "color": 5
+      },
+      "id": "sticky-render",
+      "name": "Sticky Note - 2. 1200x630 Screenshot Render & Error Handling",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [960, -140]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Asset Delivery & Webhook Ack\n- Attaches `ogCardImage` directly in **Send Email** (`typeVersion: 2.1`).\n- Swap SMTP anytime for Cloudflare R2, S3, GitHub PR upload, or Slack review notifications.\n- Returns structured **HTTP 200 JSON** confirmation back to your CMS.",
+        "height": 220,
+        "width": 480,
+        "color": 3
+      },
+      "id": "sticky-delivery",
+      "name": "Sticky Note - 3. Asset Delivery & Webhook Ack",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1480, -140]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "onyxcine-og-card",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "cms-publish-webhook",
+      "name": "CMS Publish Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 200]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const rawItems = $input.all();\nconst results = [];\n\nfor (const item of rawItems) {\n  const root = item && item.json ? item.json : {};\n  const src = root.body && typeof root.body === 'object' && !Array.isArray(root.body) ? root.body : root;\n\n  const cleanStr = (v, fallback = '') => (typeof v === 'string' && v.trim() ? v.trim() : fallback);\n\n  const editorEmail = cleanStr(src.editorEmail || src.toEmail);\n  const title = cleanStr(src.title);\n  const subtitle = cleanStr(src.subtitle || src.excerpt, '');\n  const badge = cleanStr(src.badge || src.category, 'NEW GUIDE');\n  const author = cleanStr(src.author, 'Editorial Team');\n  const domain = cleanStr(src.domain, 'yourdomain.com');\n  const theme = src.theme === 'light' ? 'light' : 'dark';\n  const accentColor = cleanStr(src.accentColor, '#1558C9');\n  const imageType = src.imageType === 'webp' ? 'webp' : 'png';\n\n  const atIdx = editorEmail.indexOf('@');\n  const dotAfterAt = atIdx > 0 ? editorEmail.indexOf('.', atIdx + 2) : -1;\n  const emailOk = Boolean(editorEmail && atIdx > 0 && dotAfterAt > atIdx + 1 && !/\\s/.test(editorEmail));\n\n  let validationError = '';\n  if (!emailOk) {\n    validationError = 'Valid editorEmail is required.';\n  } else if (title.length < 3 || title.length > 140) {\n    validationError = 'Field title must be between 3 and 140 characters.';\n  }\n\n  const isValid = validationError === '';\n  const safeSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'og-card';\n  const fileName = `og-${safeSlug}.${imageType}`;\n\n  results.push({\n    json: {\n      isValid,\n      validationError,\n      editorEmail,\n      title,\n      fileName,\n      screenshotPayload: {\n        template: 'og-card',\n        data: {\n          theme,\n          badge,\n          title,\n          subtitle,\n          author,\n          domain,\n          accentColor,\n        },\n        options: {\n          type: imageType,\n          width: 1200,\n          height: 630,\n        },\n      },\n    },\n  });\n}\n\nreturn results;"
+      },
+      "id": "normalize-validate-article",
+      "name": "Normalize & Validate Article",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-valid",
+              "leftValue": "={{ $json.isValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-article-valid",
+      "name": "Article Meta Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'invalid_article_payload', message: $json.validationError }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "respond-400-invalid",
+      "name": "Respond 400 Invalid Article",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1000, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://onyxcine.com/api/v1/screenshot",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.screenshotPayload) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "ogCardImage"
+            }
+          }
+        }
+      },
+      "id": "render-og-card",
+      "name": "Render 1200x630 OG Card (Onyxcine API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 200],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'og_render_failed', title: $('Normalize & Validate Article').item.json.title, message: $json.error?.message || $json.message || 'Verify your Onyxcine Bearer Auth API key and available credits at https://onyxcine.com/pdf' }) }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "id": "respond-502-error",
+      "name": "Respond 502 Render Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1280, 420]
+    },
+    {
+      "parameters": {
+        "fromEmail": "cms@yourdomain.com",
+        "toEmail": "={{ $('Normalize & Validate Article').item.json.editorEmail }}",
+        "subject": "=OG Social Card Ready: {{ $('Normalize & Validate Article').item.json.title }}",
+        "emailFormat": "text",
+        "text": "=Hi Editor,\n\nAttached is the generated 1200x630 Open Graph card ({{ $('Normalize & Validate Article').item.json.fileName }}) for \"{{ $('Normalize & Validate Article').item.json.title }}\".",
+        "options": {
+          "attachments": "ogCardImage"
+        }
+      },
+      "id": "email-og-card",
+      "name": "Email OG Card to Editor",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1280, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, title: $('Normalize & Validate Article').item.json.title, sentTo: $('Normalize & Validate Article').item.json.editorEmail, fileName: $('Normalize & Validate Article').item.json.fileName }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-200-sent",
+      "name": "Respond 200 OG Card Sent",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1540, 200]
+    }
+  ],
+  "connections": {
+    "CMS Publish Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Validate Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Validate Article": {
+      "main": [
+        [
+          {
+            "node": "Article Meta Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Article Meta Valid?": {
+      "main": [
+        [
+          {
+            "node": "Render 1200x630 OG Card (Onyxcine API)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 Invalid Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render 1200x630 OG Card (Onyxcine API)": {
+      "main": [
+        [
+          {
+            "node": "Email OG Card to Editor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 502 Render Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email OG Card to Editor": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 OG Card Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

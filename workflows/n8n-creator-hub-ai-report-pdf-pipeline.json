@@ -1,0 +1,270 @@
+{
+  "name": "Onyxcine PDF: AI Agent Markdown & KPIs to Executive PDF Report",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Onyxcine Executive AI Report PDF Pipeline\n\nTurns AI Agent Markdown briefs, GFM tables, and KPI metrics into crisp A4 board-ready PDF reports and emails them automatically—with zero Puppeteer OOM or Gotenberg Docker maintenance.\n\n## 2-Minute Setup (n8n 2.x & n8n Cloud Safe)\n1. Grab a free API key (**50 renders/month, no card**) at https://onyxcine.com/pdf#api-keys\n2. In **Render Executive PDF Report (Onyxcine API)**, create a **Generic Bearer Auth** credential (`YOUR_ONYXCINE_API_KEY`). *(Uses native n8n Credentials—no environment-variable injection required.)*\n3. In **Email Executive PDF Report**, select your **SMTP** credential and update `fromEmail` (`reports@yourdomain.com`).\n\n## Quick Webhook Test (`curl`)\n```bash\ncurl -X POST https://YOUR_N8N_WEBHOOK_URL \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"brandName\":\"Onyxcine Intelligence\",\"title\":\"Weekly Ops Margin Brief\",\"recipientEmail\":\"exec@example.com\",\"metrics\":[{\"label\":\"Net Margin\",\"value\":\"28.4%\"}],\"markdownBody\":\"## Executive Summary\\n\\nAutomated weekly report rendered cleanly via webhook.\"}'\n```",
+        "height": 360,
+        "width": 520,
+        "color": 6
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note - Overview & 2-Min Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-120, -280]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Intake & Markdown Validation\n- Accepts JSON payloads (`recipientEmail`, `markdownBody`, optional `metrics[]`, `brandName`, `title`, `subtitle`, `author`, `footerNote`).\n- Normalizes KPI metric cards and sets UTC `date` (`YYYY-MM-DD`).\n- Rejects empty reports or bad emails with **HTTP 400** before spending any PDF render credit.",
+        "height": 220,
+        "width": 480,
+        "color": 4
+      },
+      "id": "sticky-intake",
+      "name": "Sticky Note - 1. Intake & Markdown Validation",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [440, -140]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Onyxcine PDF Render & Error Handling\n- Authenticates via native **Bearer Auth** (`httpBearerAuth`), compliant with n8n 2.x (`N8N_BLOCK_ENV_ACCESS_IN_NODE`) and n8n Cloud.\n- Outputs binary `reportPdf` directly from `https://onyxcine.com/api/v1/pdf` (`template: ai-report`).\n- `onError: continueErrorOutput` catches `401`/`402`/`503` (credits auto-refund on `503 queue_busy`) and returns **HTTP 502 JSON**.",
+        "height": 220,
+        "width": 480,
+        "color": 5
+      },
+      "id": "sticky-render",
+      "name": "Sticky Note - 2. Onyxcine PDF Render & Error Handling",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [960, -140]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Email Delivery & Webhook Ack\n- Attaches `reportPdf` directly in **Send Email** (`typeVersion: 2.1`).\n- Swap SMTP anytime for Gmail, Slack file upload, or Google Drive archive.\n- Returns structured **HTTP 200 JSON** confirmation to your AI agent or scheduler.",
+        "height": 220,
+        "width": 480,
+        "color": 3
+      },
+      "id": "sticky-delivery",
+      "name": "Sticky Note - 3. Email Delivery & Webhook Ack",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1480, -140]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "onyxcine-ai-report-pdf",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "ai-report-webhook",
+      "name": "AI Report Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 200]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const rawItems = $input.all();\nconst results = [];\n\nfor (const item of rawItems) {\n  const root = item && item.json ? item.json : {};\n  const src = root.body && typeof root.body === 'object' && !Array.isArray(root.body) ? root.body : root;\n\n  const cleanStr = (v, fallback = '') => (typeof v === 'string' && v.trim() ? v.trim() : fallback);\n\n  const recipientEmail = cleanStr(src.recipientEmail || src.toEmail);\n  const recipientName = cleanStr(src.recipientName, 'Executive Team');\n  const brandName = cleanStr(src.brandName, 'Onyxcine Intelligence');\n  const accentColor = cleanStr(src.accentColor, '#1558C9');\n  const title = cleanStr(src.title, 'Weekly Automated Executive Brief');\n  const subtitle = cleanStr(src.subtitle, 'Generated automatically from live operational metrics');\n  const date = cleanStr(src.date, new Date().toISOString().slice(0, 10));\n  const author = cleanStr(src.author, 'Automated Ops Agent');\n  const footerNote = cleanStr(src.footerNote, 'Confidential internal brief. Generated via Onyxcine PDF API.');\n  const markdownBody = cleanStr(src.markdownBody !== undefined ? src.markdownBody : src.markdown);\n\n  let metricsError = '';\n  let metrics = [{ label: 'Status', value: 'Automated' }];\n  if (src.metrics !== undefined) {\n    if (!Array.isArray(src.metrics)) {\n      metricsError = 'Field metrics must be an array of { label, value } objects.';\n    } else if (src.metrics.length > 0) {\n      const parsed = [];\n      for (let i = 0; i < src.metrics.length; i++) {\n        const m = src.metrics[i];\n        if (!m || typeof m !== 'object' || Array.isArray(m)) {\n          metricsError = `Metric at index ${i} must be an object with label and value.`;\n          break;\n        }\n        const label = cleanStr(m.label);\n        const value = m.value !== undefined && m.value !== null ? String(m.value).trim() : '';\n        if (!label || !value) {\n          metricsError = `Metric at index ${i} must include non-empty label and value.`;\n          break;\n        }\n        parsed.push({ label, value });\n      }\n      if (!metricsError) {\n        metrics = parsed;\n      }\n    }\n  }\n\n  const atIdx = recipientEmail.indexOf('@');\n  const dotAfterAt = atIdx > 0 ? recipientEmail.indexOf('.', atIdx + 2) : -1;\n  const emailOk = Boolean(recipientEmail && atIdx > 0 && dotAfterAt > atIdx + 1 && !/\\s/.test(recipientEmail));\n\n  let validationError = '';\n  if (!emailOk) {\n    validationError = 'Valid recipientEmail is required.';\n  } else if (markdownBody.length < 10) {\n    validationError = 'Field markdownBody must be at least 10 characters.';\n  } else if (metricsError) {\n    validationError = metricsError;\n  }\n\n  const isValid = validationError === '';\n  const safeSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'executive-brief';\n  const fileName = `report-${safeSlug}.pdf`;\n\n  results.push({\n    json: {\n      isValid,\n      validationError,\n      recipientEmail,\n      recipientName,\n      title,\n      fileName,\n      pdfPayload: {\n        template: 'ai-report',\n        data: {\n          brandName,\n          accentColor,\n          title,\n          subtitle,\n          date,\n          author,\n          metrics,\n          markdownBody,\n          footerNote,\n        },\n        options: {\n          format: 'a4',\n        },\n      },\n    },\n  });\n}\n\nreturn results;"
+      },
+      "id": "normalize-validate-report",
+      "name": "Normalize & Validate Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-valid",
+              "leftValue": "={{ $json.isValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-report-valid",
+      "name": "Report Payload Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'invalid_report_payload', message: $json.validationError }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "respond-400-invalid",
+      "name": "Respond 400 Invalid Report",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1000, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://onyxcine.com/api/v1/pdf",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.pdfPayload) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "reportPdf"
+            }
+          }
+        }
+      },
+      "id": "render-ai-report-pdf",
+      "name": "Render Executive PDF Report (Onyxcine API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 200],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'pdf_render_failed', title: $('Normalize & Validate Report').item.json.title, message: $json.error?.message || $json.message || 'Verify your Onyxcine Bearer Auth API key and available credits at https://onyxcine.com/pdf' }) }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "id": "respond-502-error",
+      "name": "Respond 502 Render Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1280, 420]
+    },
+    {
+      "parameters": {
+        "fromEmail": "reports@yourdomain.com",
+        "toEmail": "={{ $('Normalize & Validate Report').item.json.recipientEmail }}",
+        "subject": "=Executive Brief: {{ $('Normalize & Validate Report').item.json.title }}",
+        "emailFormat": "text",
+        "text": "=Hi {{ $('Normalize & Validate Report').item.json.recipientName }},\n\nAttached is your executive PDF brief: \"{{ $('Normalize & Validate Report').item.json.title }}\".\n\nGenerated automatically.",
+        "options": {
+          "attachments": "reportPdf"
+        }
+      },
+      "id": "email-report-pdf",
+      "name": "Email Executive PDF Report",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1280, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, title: $('Normalize & Validate Report').item.json.title, sentTo: $('Normalize & Validate Report').item.json.recipientEmail, fileName: $('Normalize & Validate Report').item.json.fileName }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-200-sent",
+      "name": "Respond 200 Report Sent",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1540, 200]
+    }
+  ],
+  "connections": {
+    "AI Report Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Validate Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Validate Report": {
+      "main": [
+        [
+          {
+            "node": "Report Payload Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Payload Valid?": {
+      "main": [
+        [
+          {
+            "node": "Render Executive PDF Report (Onyxcine API)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 Invalid Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Executive PDF Report (Onyxcine API)": {
+      "main": [
+        [
+          {
+            "node": "Email Executive PDF Report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 502 Render Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Executive PDF Report": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 Report Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

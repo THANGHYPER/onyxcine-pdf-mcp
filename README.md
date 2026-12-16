@@ -49,6 +49,8 @@ Zero-dependency **Model Context Protocol (MCP) server** and **n8n automation blu
 
 ## Included n8n Blueprints (`workflows/`)
 - `workflows/n8n-creator-hub-invoice-pdf-pipeline.json` — Production-ready n8n 2.x / Cloud pipeline: Order Webhook -> Payload Validator -> Onyxcine PDF API (Bearer Auth) -> SMTP PDF Attachment + 400/502 Error Handling & Sticky Notes.
+- `workflows/n8n-creator-hub-ai-report-pdf-pipeline.json` — Production-ready n8n 2.x / Cloud pipeline: AI Report Webhook -> Markdown & KPI Validator -> Executive A4 PDF Render (Bearer Auth) -> SMTP Attachment + 400/502 Error Handling & Sticky Notes.
+- `workflows/n8n-creator-hub-cms-og-card-pipeline.json` — Production-ready n8n 2.x / Cloud pipeline: CMS Publish Webhook -> Title Validator -> 1200x630 OG Card PNG/WebP Render (Bearer Auth) -> Editor Email Attachment + 400/502 Error Handling & Sticky Notes.
 - `workflows/n8n-invoice-pdf.json` — Webhook/Stripe order JSON -> B2B Invoice PDF file binary.
 - `workflows/n8n-ai-report-pdf.json` — AI Agent Markdown summary -> Executive Report PDF.
 - `workflows/n8n-og-image-card.json` — CMS publish webhook -> `1200x630` PNG Open Graph card.
