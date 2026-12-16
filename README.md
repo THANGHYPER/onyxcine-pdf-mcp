@@ -58,6 +58,7 @@ Zero-dependency **Model Context Protocol (MCP) server** and **n8n automation blu
 Import any file into n8n (compatible with n8n 2.x and n8n Cloud — no `$env` access required), then select or create a **Bearer Auth** credential using your `oxpdf_live_...` API key. Prefer a native n8n UI node? Install `n8n-nodes-onyxcine-pdf` from npm.
 
 ## Benchmarks & Copy-Paste Kits
+- **GitHub Action (CI/CD — Official Marketplace):** https://github.com/marketplace/actions/onyxcine-pdf-og-image-generator
 - **Copy-Paste Next.js App Router + n8n + MCP Gist (`DR 96`):** https://gist.github.com/THANGHYPER/8a78e73a188eaf1bac3705cf9b9933c6
 - **Gotenberg Docker VPS Cost vs. HTML-to-PDF API Math:** https://onyxcine.com/blog/gotenberg-docker-vps-cost-vs-html-to-pdf-api-math
 - **Gotenberg Alternatives Breakdown:** https://onyxcine.com/compare/gotenberg-alternatives
