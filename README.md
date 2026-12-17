@@ -8,7 +8,8 @@
 
 Zero-dependency **Model Context Protocol (MCP) server** and **n8n automation blueprint kit** for generating print-ready PDFs (invoices, receipts, AI reports, proposals, certificates) and `1200x630` Open Graph social cards from JSON templates, Markdown, HTML, or URLs—without bundling Puppeteer or babysitting Docker containers.
 
-**Live Playground & Free API Keys (50 free renders/month):** https://onyxcine.com/pdf  
+**Live Playground & Free API Keys (50 free renders/month, code `FOUNDING15` for 15% off direct plans):** https://onyxcine.com/pdf  
+**RapidAPI Hub (1-Click PayPal / Card Billing):** https://rapidapi.com/StudioOnyxcine/api/onyxcine-pdf-og-image-api  
 **API Reference:** https://onyxcine.com/pdf/docs  
 **Support:** support@onyxcine.com
 

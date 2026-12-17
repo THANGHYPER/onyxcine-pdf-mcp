@@ -3,7 +3,52 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import readline from "node:readline";
 
-const BASE_URL = (process.env.ONYXCINE_PDF_BASE_URL || "https://onyxcine.com").replace(/\/+$/, "");
+const RAW_BASE_URL = (process.env.ONYXCINE_PDF_BASE_URL || "https://onyxcine.com").trim().replace(/\/+$/, "");
+const OUTPUT_ROOT = path.resolve(process.env.ONYXCINE_PDF_OUTPUT_DIR || process.cwd());
+
+function validateBaseUrl(raw) {
+  let u;
+  try {
+    u = new URL(raw);
+  } catch {
+    return { ok: false, message: "Invalid ONYXCINE_PDF_BASE_URL." };
+  }
+  const isLocalHttp =
+    u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]");
+  if (u.protocol !== "https:" && !isLocalHttp) {
+    return { ok: false, message: "ONYXCINE_PDF_BASE_URL must use https:// (plaintext http is only allowed for localhost)." };
+  }
+  return { ok: true, baseUrl: raw };
+}
+
+function validateOutputPath(outputPath, allowedExtensions) {
+  if (outputPath === undefined || outputPath === null || String(outputPath).trim() === "") {
+    return { ok: true, resolved: null };
+  }
+  if (typeof outputPath !== "string") {
+    return { ok: false, message: "outputPath must be a string." };
+  }
+  const clean = outputPath.trim();
+  if (/[\x00-\x1f\x7f]/.test(clean)) {
+    return { ok: false, message: "outputPath contains invalid control characters." };
+  }
+  const ext = path.extname(clean).toLowerCase();
+  if (!allowedExtensions.includes(ext)) {
+    return {
+      ok: false,
+      message: `outputPath must end with ${allowedExtensions.join(" or ")} (received "${ext || "none"}").`,
+    };
+  }
+  const resolved = path.resolve(OUTPUT_ROOT, clean);
+  const rel = path.relative(OUTPUT_ROOT, resolved);
+  if (!rel || rel === ".." || rel.startsWith(`..${path.sep}`) || rel.startsWith("../") || path.isAbsolute(rel)) {
+    return {
+      ok: false,
+      message: `outputPath must stay inside working/output directory (${OUTPUT_ROOT}).`,
+    };
+  }
+  return { ok: true, resolved };
+}
 
 const TOOLS = [
   {
@@ -87,19 +132,26 @@ function getApiKey() {
   return (process.env.ONYXCINE_PDF_API_KEY || "").trim();
 }
 
-async function saveOrEncodeBinary(bytes, outputPath, meta) {
-  if (typeof outputPath === "string" && outputPath.trim()) {
-    const resolved = path.resolve(outputPath.trim());
-    await mkdir(path.dirname(resolved), { recursive: true });
-    await writeFile(resolved, bytes);
-    return toolResultText(JSON.stringify({ ok: true, savedTo: resolved, ...meta }, null, 2));
+async function saveOrEncodeBinary(bytes, resolvedOutputPath, meta) {
+  if (resolvedOutputPath) {
+    await mkdir(path.dirname(resolvedOutputPath), { recursive: true });
+    await writeFile(resolvedOutputPath, bytes);
+    return toolResultText(JSON.stringify({ ok: true, savedTo: resolvedOutputPath, ...meta }, null, 2));
   }
   return toolResultText(
     JSON.stringify({ ok: true, ...meta, base64: Buffer.from(bytes).toString("base64") }, null, 2),
   );
 }
 
-async function callRenderEndpoint(endpoint, body, outputPath) {
+async function callRenderEndpoint(endpoint, body, outputPath, allowedExtensions) {
+  const baseCheck = validateBaseUrl(RAW_BASE_URL);
+  if (!baseCheck.ok) {
+    return toolResultText(baseCheck.message, true);
+  }
+  const pathCheck = validateOutputPath(outputPath, allowedExtensions);
+  if (!pathCheck.ok) {
+    return toolResultText(pathCheck.message, true);
+  }
   const apiKey = getApiKey();
   if (!apiKey) {
     return toolResultText(
@@ -114,12 +166,16 @@ async function callRenderEndpoint(endpoint, body, outputPath) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(35_000),
   };
-  let res = await fetch(`${BASE_URL}${endpoint}`, requestInit);
+  let res = await fetch(`${baseCheck.baseUrl}${endpoint}`, requestInit);
   if (res.status === 503) {
     const waitMs = Math.min(12000, Math.max(2000, Number(res.headers.get("Retry-After") || "5") * 1000));
     await new Promise((resolve) => setTimeout(resolve, waitMs));
-    res = await fetch(`${BASE_URL}${endpoint}`, requestInit);
+    res = await fetch(`${baseCheck.baseUrl}${endpoint}`, {
+      ...requestInit,
+      signal: AbortSignal.timeout(35_000),
+    });
   }
   if (!res.ok) {
     const errText = await res.text().catch(() => `HTTP ${res.status}`);
@@ -132,12 +188,18 @@ async function callRenderEndpoint(endpoint, body, outputPath) {
     queueWaitMs: Number(res.headers.get("X-Onyxcine-Queue-Wait-Ms") || "0") || undefined,
     creditsRemaining: res.headers.get("X-Onyxcine-Credits-Remaining") || undefined,
   };
-  return saveOrEncodeBinary(bytes, outputPath, meta);
+  return saveOrEncodeBinary(bytes, pathCheck.resolved, meta);
 }
 
 async function handleToolCall(name, args = {}) {
   if (name === "list_pdf_templates") {
-    const res = await fetch(`${BASE_URL}/api/v1/pdf/templates`);
+    const baseCheck = validateBaseUrl(RAW_BASE_URL);
+    if (!baseCheck.ok) {
+      return toolResultText(baseCheck.message, true);
+    }
+    const res = await fetch(`${baseCheck.baseUrl}/api/v1/pdf/templates`, {
+      signal: AbortSignal.timeout(15_000),
+    });
     if (!res.ok) {
       return toolResultText(`Failed to fetch templates (${res.status}).`, true);
     }
@@ -146,7 +208,7 @@ async function handleToolCall(name, args = {}) {
   }
 
   if (name === "render_template_pdf") {
-    return callRenderEndpoint("/api/v1/pdf", { template: args.template, data: args.data || {} }, args.outputPath);
+    return callRenderEndpoint("/api/v1/pdf", { template: args.template, data: args.data || {} }, args.outputPath, [".pdf"]);
   }
 
   if (name === "render_markdown_pdf") {
@@ -154,6 +216,7 @@ async function handleToolCall(name, args = {}) {
       "/api/v1/pdf",
       { markdown: args.markdown, title: args.title, brandName: args.brandName },
       args.outputPath,
+      [".pdf"],
     );
   }
 
@@ -162,14 +225,16 @@ async function handleToolCall(name, args = {}) {
       "/api/v1/pdf",
       { html: args.html, options: { format: args.format || "a4", landscape: Boolean(args.landscape) } },
       args.outputPath,
+      [".pdf"],
     );
   }
 
   if (name === "render_og_image") {
+    const type = args.type === "webp" ? "webp" : "png";
     const payload = args.html
-      ? { html: args.html, options: { type: args.type || "png", width: 1200, height: 630 } }
-      : { template: "og-card", data: args.data || {}, options: { type: args.type || "png", width: 1200, height: 630 } };
-    return callRenderEndpoint("/api/v1/screenshot", payload, args.outputPath);
+      ? { html: args.html, options: { type, width: 1200, height: 630 } }
+      : { template: "og-card", data: args.data || {}, options: { type, width: 1200, height: 630 } };
+    return callRenderEndpoint("/api/v1/screenshot", payload, args.outputPath, [".png", ".webp"]);
   }
 
   return toolResultText(`Unknown tool: ${name}`, true);

@@ -77,3 +77,59 @@ test("onyxcine-pdf-mcp responds cleanly to initialize, tools/list, and missing A
   assert.equal(call.result.isError, true);
   assert.match(call.result.content[0].text, /ONYXCINE_PDF_API_KEY/);
 });
+
+test("onyxcine-pdf-mcp blocks path traversal, bad extensions, and insecure non-HTTPS remote baseUrl before network calls", async () => {
+  const outsideAbs = path.resolve(process.cwd(), "..", "escape.pdf");
+  const { code, responses } = await runMcpSession(
+    [
+      {
+        jsonrpc: "2.0",
+        id: 10,
+        method: "tools/call",
+        params: { name: "render_markdown_pdf", arguments: { markdown: "# Hi", outputPath: "../../escape.pdf" } },
+      },
+      {
+        jsonrpc: "2.0",
+        id: 11,
+        method: "tools/call",
+        params: { name: "render_markdown_pdf", arguments: { markdown: "# Hi", outputPath: outsideAbs } },
+      },
+      {
+        jsonrpc: "2.0",
+        id: 12,
+        method: "tools/call",
+        params: { name: "render_markdown_pdf", arguments: { markdown: "# Hi", outputPath: "evil.sh" } },
+      },
+      {
+        jsonrpc: "2.0",
+        id: 13,
+        method: "tools/call",
+        params: { name: "render_og_image", arguments: { html: "<h1>Hi</h1>", outputPath: "card.pdf" } },
+      },
+    ],
+    { ONYXCINE_PDF_API_KEY: "oxpdf_live_00000000000000000000000000000000" },
+  );
+  assert.equal(code, 0);
+  for (const id of [10, 11, 12, 13]) {
+    const r = responses.find((x) => x.id === id);
+    assert.equal(r.result.isError, true, `Expected path security failure for id=${id}`);
+  }
+
+  const badBase = await runMcpSession(
+    [
+      {
+        jsonrpc: "2.0",
+        id: 20,
+        method: "tools/call",
+        params: { name: "render_markdown_pdf", arguments: { markdown: "# Hi" } },
+      },
+    ],
+    {
+      ONYXCINE_PDF_API_KEY: "oxpdf_live_00000000000000000000000000000000",
+      ONYXCINE_PDF_BASE_URL: "http://evil-remote.example.com",
+    },
+  );
+  assert.equal(badBase.code, 0);
+  assert.equal(badBase.responses[0].result.isError, true);
+  assert.match(badBase.responses[0].result.content[0].text, /https:\/\//);
+});
